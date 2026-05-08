@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHAQ | The Diesel Collectibles</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0a0a0a; color: white; scroll-behavior: smooth; }
+        .font-oswald { font-family: 'Oswald', sans-serif; }
+        .gold-text { color: #D4AF37; }
+        .bg-gold { background-color: #D4AF37; }
+        .border-gold { border-color: #D4AF37; }
+        .shaq-gradient { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(10,10,10,1) 100%); }
+        .card-hover:hover { transform: translateY(-10px); border-color: #552583; }
+        .purple-glow:hover { box-shadow: 0 0 20px rgba(85, 37, 131, 0.4); }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="app" v-cloak>
+    <nav class="fixed top-0 w-full z-50 bg-black/90 border-b border-zinc-800 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+            <div class="flex items-center gap-10">
+                <h1 class="text-3xl font-black italic tracking-tighter cursor-pointer" @click="currentPage = 'home'">
+                    SHAQ<span class="gold-text">34</span>
+                </h1>
+                <div class="hidden md:flex gap-8 text-xs font-bold tracking-widest uppercase">
+                    <a @click="currentPage = 'home'" class="hover:text-[#D4AF37] cursor-pointer transition">Home</a>
+                    <a @click="currentPage = 'shop'" class="hover:text-[#D4AF37] cursor-pointer transition">Coleção</a>
+                    <a @click="currentPage = 'about'" class="hover:text-[#D4AF37] cursor-pointer transition">A Lenda</a>
+                </div>
+            </div>
+                                    <!--carrinho e login-->
+            <div class="flex items-center gap-6">
+                <div @click="showCart = !showCart" class="relative cursor-pointer group">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 group-hover:text-[#D4AF37] transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    </svg>
+                    <span class="absolute -top-2 -right-2 bg-purple-700 text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-bold">{{ cart.length }}</span>
+                </div>
+                <div v-if="currentUser" class="flex items-center gap-4">
+                    <span class="text-xs uppercase tracking-[0.2em] text-zinc-400">{{ currentUser.name }}</span>
+                    <button @click="logout" class="bg-white text-black text-xs font-black uppercase tracking-tighter px-4 py-2 rounded-full hover:bg-zinc-300 transition">Sair</button>
+                </div>
+                <div v-else>
+                    <button @click="showLogin = true" class="bg-gold text-black px-5 py-2 text-xs font-black uppercase tracking-tighter hover:bg-white transition">Login</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div v-if="showCart" class="fixed inset-0 z-[60] bg-black/60 flex justify-end">
+        <div class="w-full max-w-md bg-zinc-900 h-full p-8 shadow-2xl border-l border-zinc-800 animate-slide-in">
+            <div class="flex justify-between items-center mb-10">
+                <h2 class="font-oswald text-2xl uppercase italic">Seu Carrinho</h2>
+                <button @click="showCart = false" class="text-zinc-500 hover:text-white">Fechar ✕</button>
+            </div>
+            <div v-if="cart.length === 0" class="text-center py-20 text-zinc-500 italic">O garrafão está vazio.</div>
+            <div v-else>
+                <div v-for="(item, index) in cart" :key="index" class="flex gap-4 mb-6 border-b border-zinc-800 pb-4">
+                    <img :src="item.img" class="w-20 h-20 object-cover bg-zinc-800">
+                    <div class="flex-1">
+                        <h4 class="font-bold text-sm">{{ item.name }}</h4>
+                        <p class="gold-text font-bold">R$ {{ item.price }}</p>
+                    </div>
+                    <button @click="removeFromCart(index)" class="text-red-500 text-xs">Remover</button>
+                </div>
+                <div class="mt-10 border-t border-zinc-800 pt-6">
+                    <div class="flex justify-between mb-6">
+                        <span class="uppercase text-zinc-400">Total</span>
+                        <span class="text-2xl font-bold">R$ {{ cartTotal }}</span>
+                    </div>
+                    <button @click="checkoutPix" class="w-full bg-gold text-black py-4 font-black uppercase tracking-widest hover:bg-white transition">Finalizar Checkout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showPix" class="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-6">
+        <div class="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-3xl p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="font-oswald text-3xl uppercase italic">Pagamento PIX</h2>
+                    <p class="text-zinc-500 text-sm">Envie o valor abaixo para a chave e confirme seu pedido.</p>
+                </div>
+                <button @click="closePix" class="text-zinc-500 hover:text-white">✕</button>
+            </div>
+            <div class="grid gap-4 text-sm text-zinc-300">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                    <p class="uppercase text-zinc-500 text-[10px] tracking-[0.3em] mb-2">Chave PIX</p>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="break-all font-bold">{{ pixKey }}</span>
+                        <button @click="copyPixKey" type="button" class="text-[11px] uppercase tracking-widest bg-white text-black px-3 py-2 rounded-full">Copiar</button>
+                    </div>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                    <p class="uppercase text-zinc-500 text-[10px] tracking-[0.3em] mb-2">Valor</p>
+                    <p class="text-3xl font-black text-gold">R$ {{ cartTotal }}</p>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                    <p class="uppercase text-zinc-500 text-[10px] tracking-[0.3em] mb-2">Referência do pedido</p>
+                    <p class="font-bold text-sm">{{ pixReference }}</p>
+                </div>
+                <p class="text-xs text-zinc-500 italic">Após enviar o PIX, confirme se o valor e a chave estão corretos. Este é um fluxo de checkout simulado.</p>
+                <p v-if="pixMessage" :class="['text-sm text-center', pixStatus === 'success' ? 'text-emerald-400' : 'text-red-400']">{{ pixMessage }}</p>
+                <button @click="submitPixTransfer" class="w-full bg-gold text-black uppercase tracking-widest py-3 font-black rounded-2xl hover:bg-white transition">Confirmar Transferência</button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showLogin" class="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-6">
+        <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-8 shadow-2xl glassmorphism">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="font-oswald text-3xl uppercase italic">Entrar</h2>
+                    <p class="text-zinc-500 text-sm">Acesse sua conta para gerenciar pedidos.</p>
+                </div>
+                <button @click="closeLogin" class="text-zinc-500 hover:text-white">✕</button>
+            </div>
+            <form @submit.prevent="loginStep === 'credentials' ? submitLogin() : loginStep === 'register' ? createAccount() : verifyEmailCode()" class="space-y-5">
+                <template v-if="loginStep === 'credentials'">
+                    <label class="block text-xs uppercase tracking-[0.3em] text-zinc-400">
+                        E-mail
+                        <input v-model="loginEmail" type="email" required class="mt-2 w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold" placeholder="seu@email.com" />
+                    </label>
+                    <label class="block text-xs uppercase tracking-[0.3em] text-zinc-400">
+                        Senha
+                        <input v-model="loginPassword" type="password" required class="mt-2 w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold" placeholder="••••••••" />
+                    </label>
+                    <button type="submit" class="w-full bg-gold text-black uppercase tracking-widest py-3 font-black rounded-2xl hover:bg-white transition">Entrar</button>
+                    <button type="button" @click="switchToRegister" class="w-full bg-zinc-800 text-zinc-200 uppercase tracking-widest py-3 font-black rounded-2xl hover:bg-zinc-700 transition">Criar conta</button>
+                </template>
+                <template v-else-if="loginStep === 'register'">
+                    <label class="block text-xs uppercase tracking-[0.3em] text-zinc-400">
+                        Nome completo
+                        <input v-model="registerName" type="text" required class="mt-2 w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold" placeholder="Seu nome" />
+                    </label>
+                    <label class="block text-xs uppercase tracking-[0.3em] text-zinc-400">
+                        E-mail
+                        <input v-model="loginEmail" type="email" required class="mt-2 w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold" placeholder="seu@email.com" />
+                    </label>
+                    <label class="block text-xs uppercase tracking-[0.3em] text-zinc-400">
+                        Senha
+                        <input v-model="loginPassword" type="password" required class="mt-2 w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold" placeholder="••••••••" />
+                    </label>
+                    <button type="submit" class="w-full bg-gold text-black uppercase tracking-widest py-3 font-black rounded-2xl hover:bg-white transition">Criar conta</button>
+                    <button type="button" @click="switchToLogin" class="w-full bg-zinc-800 text-zinc-200 uppercase tracking-widest py-3 font-black rounded-2xl hover:bg-zinc-700 transition">Já tenho conta</button>
+                </template>
+                <template v-else>
+                    <p class="text-sm text-zinc-400">Um código de verificação foi enviado para <strong>{{ pendingEmail }}</strong>. Digite-o abaixo para confirmar seu acesso.</p>
+                    <label class="block text-xs uppercase tracking-[0.3em] text-zinc-400">
+                        Código de confirmação
+                        <input v-model="pending2faCode" type="text" required class="mt-2 w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold" placeholder="000000" />
+                    </label>
+                    <button type="submit" class="w-full bg-gold text-black uppercase tracking-widest py-3 font-black rounded-2xl hover:bg-white transition">Confirmar Código</button>
+                    <button type="button" @click="resend2faCode" class="w-full bg-zinc-800 text-zinc-200 uppercase tracking-widest py-3 font-black rounded-2xl hover:bg-zinc-700 transition">Reenviar código</button>
+                </template>
+                <p v-if="loginMessage" :class="['text-sm text-center', loginStatus === 'success' ? 'text-emerald-400' : 'text-red-400']">{{ loginMessage }}</p>
+            </form>
+        </div>
+    </div>
+
+    <main v-if="currentPage === 'home'" class="pt-20">
+        <section class="relative h-[90vh] flex items-center justify-center overflow-hidden">
+            <div class="absolute inset-0 bg-[url('https://cdn.wallpapersafari.com/33/2/z2oeh3.jpg')] bg-cover bg-center scale-110 blur-sm opacity-40"></div>
+            <div class="relative z-10 text-center px-4">
+                <span class="text-purple-500 font-bold tracking-[0.5em] uppercase mb-4 block">Official Memorabilia</span>
+                <h1 class="font-oswald text-7xl md:text-9xl font-black italic uppercase leading-none mb-6">THE <span class="gold-text">DIESEL</span></h1>
+                <p class="max-w-xl mx-auto text-zinc-400 text-lg mb-8 uppercase tracking-widest">Peças exclusivas de uma das carreiras mais dominantes da história da NBA.</p>
+                <button @click="currentPage = 'shop'" class="bg-gold text-black px-12 py-4 font-black uppercase tracking-tighter hover:bg-white hover:scale-105 transition duration-300">Explorar Coleção</button>
+            </div>
+            <div class="absolute bottom-0 w-full h-40 shaq-gradient"></div>
+        </section>
+
+        <section class="max-w-7xl mx-auto px-6 py-24">
+            <h2 class="font-oswald text-4xl italic mb-12">Destaques <span class="text-zinc-700">/ 01</span></h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div v-for="product in products.slice(0, 3)" :key="product.id" class="group bg-zinc-900 border border-zinc-800 p-6 card-hover transition duration-500 purple-glow">
+                    <div class="overflow-hidden mb-6 aspect-square">
+                        <img :src="product.img" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition duration-700">
+                    </div>
+                    <span class="text-[10px] text-zinc-500 uppercase tracking-widest mb-2 block">{{ product.cat }}</span>
+                    <h3 class="font-bold text-xl mb-4">{{ product.name }}</h3>
+                    <div class="flex justify-between items-center">
+                        <span class="gold-text font-bold text-lg">R$ {{ product.price }}</span>
+                        <button @click="addToCart(product)" class="bg-white text-black p-2 hover:bg-gold transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <main v-if="currentPage === 'shop'" class="pt-32 pb-24 max-w-7xl mx-auto px-6">
+        <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+            <div>
+                <h1 class="font-oswald text-6xl italic font-black uppercase">Archive <span class="gold-text">34</span></h1>
+                <p class="text-zinc-500 uppercase tracking-widest mt-2">Memorabilia Autenticada pela PSA/DNA</p>
+            </div>
+            <div class="flex gap-4">
+                <button @click="filter = 'all'" :class="filter === 'all' ? 'text-gold border-gold' : 'text-zinc-500 border-zinc-800'" class="border px-4 py-2 text-xs font-bold uppercase transition">Todos</button>
+                <button @click="filter = 'Jersey'" :class="filter === 'Jersey' ? 'text-gold border-gold' : 'text-zinc-500 border-zinc-800'" class="border px-4 py-2 text-xs font-bold uppercase transition">Camisas</button>
+                <button @click="filter = 'Shoes'" :class="filter === 'Shoes' ? 'text-gold border-gold' : 'text-zinc-500 border-zinc-800'" class="border px-4 py-2 text-xs font-bold uppercase transition">Tênis</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div v-for="product in filteredProducts" :key="product.id" class="bg-zinc-900 border border-zinc-800 p-4 hover:border-gold transition">
+                <img :src="product.img" class="w-full aspect-square object-cover mb-4">
+                <h3 class="font-bold text-sm h-10">{{ product.name }}</h3>
+                <p class="text-zinc-500 text-[10px] uppercase mt-2 italic">Apenas {{ product.stock }} unidades restando</p>
+                <div class="mt-4 flex justify-between items-center">
+                    <span class="gold-text font-black">R$ {{ product.price }}</span>
+                    <button @click="addToCart(product)" class="text-[10px] font-black uppercase tracking-tighter border border-zinc-700 px-3 py-1 hover:bg-gold hover:text-black hover:border-gold transition">Comprar</button>
+                </div>
+            </div>
+        </div>
+    </main>
+<!--pag de colecao-->
+    <main v-if="currentPage === 'about'" class="pt-32 max-w-5xl mx-auto px-6 pb-24">
+        <h1 class="font-oswald text-7xl italic font-black mb-12">M.D.E <br><span class="gold-text">MOST DOMINANT EVER</span></h1>
+        <section class="relative h-[90vh] flex items-center justify-center overflow-hidden">
+         <div class="absolute inset-0 bg-[url('file:///C:/Users/administrado/Downloads/Shaquille%20O%20Neal%20Wallpaper.jpg')] bg-cover bg-center scale-110 blur-sm opacity-40"></div>
+            <p class="text-zinc-400 leading-relaxed text-lg">
+                Shaquille O'Neal não foi apenas um jogador; ele foi uma força da natureza. Com 2,16m e mais de 140kg, Shaq redefiniu a posição de pivô, conquistando 4 anéis da NBA e 3 MVPs das Finais. Nossa missão é preservar esse legado através de itens colecionáveis rigorosamente autenticados, oferecendo aos fãs uma parte tangível da história do basquete.
+            </p>
+            <div class="border-l-4 border-gold pl-8">
+                <h4 class="font-bold uppercase tracking-widest mb-4">Certificação de Elite</h4>
+                <p class="text-sm text-zinc-500 italic">Cada autógrafo em nossa loja vem acompanhado de um Certificado de Autenticidade (COA) das maiores autoridades do mundo: PSA, JSA ou Beckett.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-black border-t border-zinc-900 py-16">
+        <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-3 gap-12 text-center md:text-left">
+            <div>
+                <h2 class="text-2xl font-black italic mb-6 uppercase">SHAQ<span class="gold-text">34</span></h2>
+                <p class="text-zinc-500 text-sm italic leading-relaxed">A maior curadoria de itens originais de Shaquille O'Neal no Brasil.</p>
+            </div>
+            <div class="text-xs uppercase font-bold tracking-[0.3em] flex flex-col gap-4 text-zinc-400">
+                <a href="#" class="hover:text-gold">Privacidade</a>
+                <a href="#" class="hover:text-gold">Termos de Uso</a>
+                <a href="#" class="hover:text-gold">Envio & Retorno</a>
+            </div>
+            <div>
+                <p class="text-xs uppercase font-bold text-zinc-500 mb-4">Assine a ShaqNews</p>
+                <div class="flex">
+                    <input type="text" placeholder="E-mail" class="bg-zinc-900 border border-zinc-800 px-4 py-2 text-xs flex-1 outline-none focus:border-gold">
+                    <button class="bg-gold text-black px-4 py-2 text-xs font-black uppercase">Ok</button>
+                </div>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<script>
+    const { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
+            const currentPage = ref('home');
+            const showCart = ref(false);
+            const showLogin = ref(false);
+            const showPix = ref(false);
+            const authToken = ref(localStorage.getItem('authToken') || '');
+            const currentUser = ref(null);
+            const loginStep = ref('credentials');
+            const loginEmail = ref('');
+            const loginPassword = ref('');
+            const registerName = ref('');
+            const pendingEmail = ref('');
+            const pending2faCode = ref('');
+            const loginMessage = ref('');
+            const loginStatus = ref('');
+            <!--chave pix-->
+            const pixKey = ref('12345678');
+            const pixReference = ref('SHAQ' + Math.floor(Date.now() / 1000));
+            const pixMessage = ref('');
+            const pixStatus = ref('');
+            const filter = ref('all');
+            const cart = ref([]);
+                                     <!--produtos-->
+            const products = ref([
+                { id: 1, name: 'Camisa Lakers 2000 Final (Autografada)', price: '4.500,00', cat: 'Jersey', img: 'https://fanatics.frgimages.com/los-angeles-lakers/shaquille-oneal-los-angeles-lakers-autographed-2000-nba-finals-patch-mitchell-and-ness-authentic-jersey_pi4782000_altimages_ff_4782329-8703ccdad17d6bd83219alt1_full.jpg?_hv=2&w=1018', stock: 2 },
+                { id: 2, name: 'Reebok Shaq Attaq "Orlando Blue"', price: '1.200,00', cat: 'Shoes', img: 'https://i.ebayimg.com/images/g/GakAAOSwmxFm4gR5/s-l1200.jpg', stock: 5 },
+                { id: 3, name: 'Card Rookie Upper Deck 1992 Gem Mint 10', price: '2.800,00', cat: 'Memorabilia', img: 'https://i.ebayimg.com/images/g/pOsAAOSwCXRidc1W/s-l1600.webp', stock: 1 },
+                { id: 4, name: 'Poster Assinado "Shaq Attaq" 24x36', price: '850,00', cat: 'Memorabilia', img: 'https://i.ebayimg.com/images/g/cugAAOSwY-VmD0~4/s-l1600.webp', stock: 12 },
+                { id: 5, name: 'Camisa Miami Heat Edition Authentic', price: '1.400,00', cat: 'Jersey', img: 'https://i.ebayimg.com/images/g/HG8AAOSw-4BoOKjC/s-l1600.webp', stock: 4 },
+                { id: 6, name: 'Tênis Custom Size 22 Signature', price: '3.100,00', cat: 'Shoes', img: 'https://i.ebayimg.com/images/g/v8UAAeSwCPpo3Hdw/s-l1600.webp', stock: 1 },
+            ]);
+
+            const filteredProducts = computed(() => {
+                if (filter.value === 'all') return products.value;
+                return products.value.filter(p => p.cat === filter.value);
+            });
+
+            const cartTotal = computed(() => {
+                const total = cart.value.reduce((acc, item) => {
+                    return acc + parseFloat(item.price.replace('.', '').replace(',', '.'));
+                }, 0);
+                return total.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+            });
+
+            const addToCart = (product) => {
+                cart.value.push(product);
+                showCart.value = true;
+            };
+
+            const removeFromCart = (index) => {
+                cart.value.splice(index, 1);
+            };
+
+            const saveSession = (user, token) => {
+                currentUser.value = user;
+                authToken.value = token;
+                localStorage.setItem('authToken', token);
+            };
+
+            const logout = () => {
+                currentUser.value = null;
+                authToken.value = '';
+                localStorage.removeItem('authToken');
+            };
+
+            const fetchCurrentUser = async () => {
+                if (!authToken.value) return;
+                try {
+                    const response = await fetch(`${API_BASE}/api/me`, {
+                        headers: { 'Authorization': 'Bearer ' + authToken.value }
+                    });
+                    if (!response.ok) {
+                        logout();
+                        return;
+                    }
+                    const data = await response.json();
+                    currentUser.value = data.user;
+                } catch (error) {
+                    logout();
+                }
+            };
+
+            const closeLogin = () => {
+                showLogin.value = false;
+                loginStep.value = 'credentials';
+                loginEmail.value = '';
+                loginPassword.value = '';
+                pendingEmail.value = '';
+                pending2faCode.value = '';
+                loginMessage.value = '';
+                loginStatus.value = '';
+            };
+
+            const submitLogin = async () => {
+                if (!loginEmail.value || !loginPassword.value) {
+                    loginMessage.value = 'Preencha todos os campos.';
+                    loginStatus.value = 'error';
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/api/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: loginEmail.value, password: loginPassword.value })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        loginMessage.value = data.message || 'E-mail ou senha inválidos.';
+                        loginStatus.value = 'error';
+                        return;
+                    }
+
+                    if (data.need2fa) {
+                        loginStep.value = 'verify';
+                        pendingEmail.value = loginEmail.value;
+                        loginMessage.value = data.message || 'Código enviado para o seu e-mail.';
+                        loginStatus.value = 'success';
+                        loginPassword.value = '';
+                        return;
+                    }
+
+                    loginMessage.value = 'Login realizado com sucesso!';
+                    loginStatus.value = 'success';
+                    saveSession(data.user, data.token);
+                    loginEmail.value = '';
+                    loginPassword.value = '';
+                    setTimeout(() => {
+                        closeLogin();
+                    }, 1200);
+                } catch (error) {
+                    loginMessage.value = 'Erro ao conectar com servidor.';
+                    loginStatus.value = 'error';
+                }
+            };
+
+            const switchToRegister = () => {
+                loginStep.value = 'register';
+                loginMessage.value = '';
+                loginStatus.value = '';
+                registerName.value = '';
+                loginPassword.value = '';
+            };
+
+            const switchToLogin = () => {
+                loginStep.value = 'credentials';
+                loginMessage.value = '';
+                loginStatus.value = '';
+            };
+
+            const createAccount = async () => {
+                if (!registerName.value || !loginEmail.value || !loginPassword.value) {
+                    loginMessage.value = 'Preencha todos os campos de cadastro.';
+                    loginStatus.value = 'error';
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/api/register`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: registerName.value, email: loginEmail.value, password: loginPassword.value })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        loginMessage.value = data.message || 'Falha ao criar conta.';
+                        loginStatus.value = 'error';
+                        return;
+                    }
+
+                    loginMessage.value = data.message || 'Conta criada com sucesso! Faça login abaixo.';
+                    loginStatus.value = 'success';
+                    loginStep.value = 'credentials';
+                    loginPassword.value = '';
+                    registerName.value = '';
+                } catch (error) {
+                    loginMessage.value = 'Erro ao conectar com servidor.';
+                    loginStatus.value = 'error';
+                }
+            };
+
+            const verifyEmailCode = async () => {
+                if (!pendingEmail.value || !pending2faCode.value) {
+                    loginMessage.value = 'Digite o código recebido por e-mail.';
+                    loginStatus.value = 'error';
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/api/verify-2fa`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: pendingEmail.value, code: pending2faCode.value })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        loginMessage.value = data.message || 'Código inválido.';
+                        loginStatus.value = 'error';
+                        return;
+                    }
+
+                    loginMessage.value = 'E-mail confirmado! Acesso liberado.';
+                    loginStatus.value = 'success';
+                    saveSession(data.user, data.token);
+                    setTimeout(() => {
+                        closeLogin();
+                    }, 1200);
+                } catch (error) {
+                    loginMessage.value = 'Erro ao conectar com servidor.';
+                    loginStatus.value = 'error';
+                }
+            };
+
+            const resend2faCode = async () => {
+                if (!pendingEmail.value) {
+                    loginMessage.value = 'E-mail não encontrado para reenvio.';
+                    loginStatus.value = 'error';
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/api/resend-2fa`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: pendingEmail.value })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        loginMessage.value = data.message || 'Não foi possível reenviar o código.';
+                        loginStatus.value = 'error';
+                        return;
+                    }
+
+                    loginMessage.value = data.message || 'Código reenviado com sucesso.';
+                    loginStatus.value = 'success';
+                } catch (error) {
+                    loginMessage.value = 'Erro ao conectar com servidor.';
+                    loginStatus.value = 'error';
+                }
+            };
+
+            const checkoutPix = () => {
+                if (cart.value.length === 0) {
+                    showCart.value = true;
+                    return;
+                }
+
+                pixMessage.value = '';
+                pixStatus.value = '';
+                pixReference.value = 'SHAQ' + Math.floor(Date.now() / 1000);
+                showPix.value = true;
+            };
+
+            const closePix = () => {
+                showPix.value = false;
+                pixMessage.value = '';
+                pixStatus.value = '';
+            };
+
+            const copyPixKey = async () => {
+                try {
+                    await navigator.clipboard.writeText(pixKey.value);
+                    pixMessage.value = 'Chave PIX copiada! Cole no app do banco.';
+                    pixStatus.value = 'success';
+                } catch (error) {
+                    pixMessage.value = 'Não foi possível copiar a chave PIX.';
+                    pixStatus.value = 'error';
+                }
+            };
+
+            const submitPixTransfer = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/api/pix-transfer`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + authToken.value
+                        },
+                        body: JSON.stringify({
+                            pixKey: pixKey.value,
+                            amount: cartTotal.value,
+                            reference: pixReference.value
+                        })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        pixMessage.value = data.message || 'Falha na transferência PIX.';
+                        pixStatus.value = 'error';
+                        return;
+                    }
+
+                    pixMessage.value = data.message;
+                    pixStatus.value = 'success';
+                    cart.value = [];
+                    setTimeout(() => {
+                        closePix();
+                    }, 1400);
+                } catch (error) {
+                    pixMessage.value = 'Erro ao conectar com servidor.';
+                    pixStatus.value = 'error';
+                }
+            };
+
+            onMounted(fetchCurrentUser);
+
+            return {
+                currentPage, showCart, showLogin, showPix, authToken, currentUser,
+                loginStep, loginEmail, loginPassword, registerName, pendingEmail, pending2faCode, loginMessage, loginStatus,
+                pixKey, pixReference, pixMessage, pixStatus,
+                products, filter, filteredProducts, cart, addToCart, removeFromCart, cartTotal,
+                closeLogin, submitLogin, verifyEmailCode, resend2faCode, switchToRegister, switchToLogin, createAccount, checkoutPix, closePix, copyPixKey, submitPixTransfer, logout
+            }
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
